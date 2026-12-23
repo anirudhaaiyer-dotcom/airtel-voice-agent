@@ -7,8 +7,8 @@ nav button[aria-selected=true]{border-bottom:2px solid var(--a);font-weight:600}
 <header><b>Asha support</b><span>Class project, mock data, not affiliated with Airtel</span><span style="flex:1"></span><button class="go" id="sync">Refresh</button></header>
 <nav role="tablist" aria-label="Dashboard sections"></nav><main id="m" aria-live="polite"></main>
 <script>
-const pw=sessionStorage.pw||(sessionStorage.pw=prompt('Dashboard password')),$=s=>document.querySelector(s);
-const api=(u,o={})=>fetch(u,{...o,headers:{'x-dash-password':pw}}).then(r=>r.ok?r.json():Promise.reject(r.status));
+const $=s=>document.querySelector(s);
+const api=(u,o={})=>fetch(u,{...o,headers:{'x-dash-password':sessionStorage.pw||''}}).then(r=>r.ok?r.json():Promise.reject(r.status));
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const tab={
  tickets:async()=>{const r=await api('/api/data?tab=tickets');return r.length?`<table title="Source: raise_ticket tool response, sorted P1 first then newest"><tr><th>Priority<th>Ticket<th>Time<th>Issue<th>Time limit<th>Call</tr>${r.map(t=>`<tr><td><span class="p ${esc(t.priority)}">${esc(t.priority)}</span><td>${esc(t.ticket_id)}<td>${new Intl.DateTimeFormat(undefined,{dateStyle:'medium',timeStyle:'short'}).format(new Date(t.created_at))}<td>${esc(t.issue)}<td>${esc(t.sla)}<td>${esc(t.execution_id)}</tr>`).join('')}</table>`:'<p class=empty>Tickets raised on calls appear here, P1 first.</p>'},
@@ -17,6 +17,6 @@ const tab={
  fixes:async()=>'<p class=empty>Suggested prompt fixes and customer insight will appear here once flagged calls exist. Not built yet. Mock data only.</p>'};
 const nav=$('nav');let cur='tickets';
 Object.keys(tab).forEach(k=>{const b=document.createElement('button');b.role='tab';b.textContent={tickets:'Tickets',flagged:'Flagged calls',spend:'Spend and savings',fixes:'Fixes and insight'}[k];b.onclick=()=>{cur=k;show()};b.dataset.k=k;nav.append(b)});
-async function show(){nav.querySelectorAll('button').forEach(b=>b.setAttribute('aria-selected',b.dataset.k===cur));try{$('#m').innerHTML=await tab[cur]()}catch(e){$('#m').textContent='Could not load ('+e+'). Check the password.';sessionStorage.removeItem('pw')}}
-$('#sync').onclick=async()=>{$('#sync').textContent='Syncing…';try{const r=await api('/api/sync',{method:'POST'});$('#sync').textContent='Added '+r.added}catch(e){$('#sync').textContent='Sync failed'}setTimeout(()=>$('#sync').textContent='Refresh',2500);show()};show();
+async function show(){nav.querySelectorAll('button').forEach(b=>b.setAttribute('aria-selected',b.dataset.k===cur));try{$('#m').innerHTML=await tab[cur]()}catch(e){$('#m').textContent='Could not load ('+e+'). Try again in a moment.'}}
+$('#sync').onclick=async()=>{sessionStorage.pw=sessionStorage.pw||prompt('Password to refresh data')||'';$('#sync').textContent='Syncing…';try{const r=await api('/api/sync',{method:'POST'});$('#sync').textContent='Added '+r.added}catch(e){$('#sync').textContent='Sync failed'}setTimeout(()=>$('#sync').textContent='Refresh',2500);show()};show();
 </script></html>
