@@ -1,55 +1,139 @@
 <!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#010102"><meta name="color-scheme" content="dark">
-<title>Asha support dashboard</title>
+<meta name="theme-color" content="#f6f6f7"><meta name="color-scheme" content="light">
+<title>Asha desk · Internet support</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap">
 <style>
-:root{color-scheme:dark;--bg:#010102;--s1:#0f1011;--s2:#141516;--line:#23252a;--line2:#34343a;--ink:#f7f8f8;--mute:#8a8f98;--dim:#62666d;--a:#5e6ad2;--a2:#828fff;--p1:#e5484d;--p2:#f5a524;--p3:#8a8f98}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
-header{display:flex;align-items:center;gap:12px;padding:14px 24px;border-bottom:1px solid var(--line);position:sticky;top:0;background:rgba(1,1,2,.85);backdrop-filter:blur(8px);z-index:2}
-.logo{width:22px;height:22px;border-radius:6px;background:var(--a);display:grid;place-items:center;font-weight:700;font-size:12px}
-h1{font-size:15px;font-weight:600;margin:0;letter-spacing:-.2px}.pill{font-size:12px;color:var(--mute);border:1px solid var(--line2);border-radius:99px;padding:2px 10px}
-.sp{flex:1}button{font:inherit;color:inherit}
-.go{background:var(--a);border:0;border-radius:6px;padding:6px 14px;font-weight:500;cursor:pointer;touch-action:manipulation;transition:background-color .15s}.go:hover{background:var(--a2)}
-button:focus-visible{outline:2px solid var(--a2);outline-offset:2px}
-nav{display:flex;gap:4px;padding:0 24px;border-bottom:1px solid var(--line)}
-nav button{background:none;border:0;border-bottom:2px solid transparent;color:var(--mute);padding:11px 12px;cursor:pointer;font-weight:500;transition:color .15s}
-nav button:hover{color:var(--ink)}nav button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--a)}
-main{max-width:1080px;margin:0 auto;padding:28px 24px}
-.card{background:var(--s1);border:1px solid var(--line);border-radius:10px;overflow:hidden}
-table{border-collapse:collapse;width:100%}th{font-weight:500;color:var(--mute);font-size:12px;text-align:left;padding:10px 16px;border-bottom:1px solid var(--line);background:var(--s2)}
-td{padding:12px 16px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums;vertical-align:top}tr:last-child td{border-bottom:0}tbody tr:hover td{background:var(--s2)}
-.b{display:inline-block;min-width:32px;text-align:center;font-size:12px;font-weight:600;border-radius:5px;padding:1px 8px;border:1px solid}
-.P1{color:var(--p1);border-color:#5a1d20;background:#2a1214}.P2{color:var(--p2);border-color:#5a4010;background:#2a2010}.P3{color:var(--p3);border-color:var(--line2);background:var(--s2)}
-.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12.5px;color:var(--mute);overflow-wrap:anywhere}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-bottom:12px}
-.stat{padding:16px}.stat small{color:var(--mute);font-size:12px;display:block}.stat b{font-size:26px;font-weight:600;letter-spacing:-.6px;font-variant-numeric:tabular-nums}
-.bar{display:flex;height:8px;border-radius:99px;overflow:hidden;background:var(--s2);margin:14px 0 10px}.bar i{display:block}
-.legend{display:flex;flex-wrap:wrap;gap:16px;color:var(--mute);font-size:12px}.legend span::before{content:"";display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:6px;background:var(--c)}
-.chip{display:inline-block;font-size:12px;border:1px solid var(--line2);border-radius:99px;padding:1px 9px;margin:0 6px 4px 0;color:var(--ink)}
-.empty{padding:56px 24px;text-align:center;color:var(--mute)}.empty h2{color:var(--ink);font-size:15px;font-weight:600;margin:0 0 6px}
-.note{color:var(--dim);font-size:12px;margin-top:14px}
+/* Grid: sidebar 232 + canvas. Canvas inner max 1180: KPI strip 4 x 295 = 1180; table rows span the same 1180. */
+:root{--ground:#f6f6f7;--surface:#fff;--active:#ebebed;--border:#e8e8ea;--rule:#f0f0f2;--control:#cfd1d6;
+--text:#111;--muted:#5f6368;--faint:#6b6b6b;--primary:#111;--accent:#e40000;
+--positive:#247b50;--negative:#c4242a;--pill-neg-bg:#ffedea;--pill-neg-ink:#831c1e;--pill-warn-bg:#fffbeb;--pill-warn-ink:#92400e;--pill-grey-bg:#f1f1f3;--pill-grey-ink:#3f4147;
+--r-card:16px;--r-ctl:8px;--gap:16px;--pad:24px;--font:"Figtree",system-ui,-apple-system,"Segoe UI",sans-serif}
+*{box-sizing:border-box}html{background:var(--ground)}
+body{margin:0;color:var(--text);font:14px/20px var(--font);-webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums}
+a{color:inherit}:focus-visible{outline:2px solid #111;outline-offset:2px;border-radius:6px}
+.skip{position:absolute;left:-999px;top:8px;background:#111;color:#fff;padding:8px 12px;border-radius:8px;z-index:9}.skip:focus{left:8px}
+.app{display:grid;grid-template-columns:232px minmax(0,1fr);min-height:100vh}
+aside{position:sticky;top:0;height:100vh;display:flex;flex-direction:column;padding:20px 12px;gap:24px}
+.brand{display:flex;align-items:center;gap:10px;padding:0 8px}
+.brand b{display:block;font-size:16px;line-height:20px;font-weight:700;letter-spacing:-.01em}.brand span{display:block;font-size:12px;line-height:16px;color:var(--muted)}
+nav{display:flex;flex-direction:column;gap:2px}
+nav a{display:flex;align-items:center;gap:10px;height:36px;padding:0 10px;border-radius:8px;text-decoration:none;color:#3f4147;font-weight:500;transition:background-color .15s,color .15s}
+nav a:hover{background:#efeff1;color:var(--text)}nav a[aria-current=page]{background:var(--active);color:var(--text)}
+nav svg{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.side-note{margin-top:auto;padding:0 8px;font-size:12px;line-height:16px;color:var(--muted)}
+main{min-width:0;padding:32px 40px 56px}.canvas{max-width:1180px;margin:0 auto}
+.titlerow{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:24px;flex-wrap:wrap}
+h1{margin:0;font-size:24px;line-height:32px;font-weight:600;letter-spacing:-.02em}
+.sub{margin:4px 0 0;font-size:14px;line-height:20px;color:var(--muted);max-width:60ch}
+.tools{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.tag{font-size:12px;line-height:16px;color:var(--pill-grey-ink);background:var(--pill-grey-bg);border-radius:999px;padding:4px 10px}
+.stamp{font-size:12px;color:var(--muted)}
+.btn{font:inherit;font-weight:600;height:36px;padding:0 16px;border-radius:var(--r-ctl);border:0;background:var(--primary);color:#fff;cursor:pointer;touch-action:manipulation;transition:background-color .15s,transform .1s}
+.btn:hover{background:#333}.btn:active{transform:scale(.98)}.btn[disabled]{background:#6b6b6b;cursor:default}
+.link{font:inherit;font-weight:600;background:none;border:0;padding:0;color:var(--text);text-decoration:underline;cursor:pointer}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-card)}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin-bottom:var(--gap)}
+.kpi{padding:20px var(--pad);min-width:0}.kpi+.kpi{border-left:1px solid var(--rule)}
+.kpi small{display:block;font-size:13px;line-height:16px;color:var(--muted)}
+.kpi b{display:block;margin-top:6px;font-size:24px;line-height:32px;font-weight:500;letter-spacing:-.02em}
+.kpi.lead b{font-size:32px;line-height:36px;font-weight:600}
+.kpi b i{font-style:normal;font-size:14px;color:var(--muted);font-weight:400;margin-left:3px}
+.table{overflow:hidden}.row{display:grid;align-items:center;column-gap:16px;padding:0 var(--pad);min-height:56px;border-top:1px solid var(--rule)}
+.row.hd{min-height:40px;border-top:0;font-size:12px;color:var(--muted);border-bottom:1px solid var(--border)}
+.row:not(.hd):hover{background:#fafafb}
+.tk{grid-template-columns:140px 120px minmax(0,1fr) 150px 110px 110px}
+.fl{grid-template-columns:130px minmax(0,1fr) 120px 100px}
+.num{text-align:right}.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12.5px;color:var(--muted)}
+.cut{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.prio{display:inline-flex;align-items:center;gap:8px;font-weight:600;white-space:nowrap}.prio span{font-weight:500;color:var(--muted)}
+.sig{width:16px;height:16px;flex:none}
+.chip{display:inline-block;flex:none;white-space:nowrap;font-size:12px;line-height:16px;font-weight:500;border-radius:999px;padding:2px 10px;margin:0 6px 4px 0;background:var(--pill-neg-bg);color:var(--pill-neg-ink)}
+.chip.warn{background:var(--pill-warn-bg);color:var(--pill-warn-ink)}.chip.grey{background:var(--pill-grey-bg);color:var(--pill-grey-ink)}
+.flags{padding:8px 0 4px}
+.empty{margin:20px var(--pad) var(--pad);border:1px dashed var(--control);border-radius:12px;padding:20px;color:var(--muted);text-align:center}
+.empty b{display:block;color:var(--text);font-weight:600;margin-bottom:2px}
+.split{padding:20px var(--pad) 8px}.split h2{margin:0 0 14px;font-size:16px;line-height:24px;font-weight:600}
+.bar{display:flex;gap:2px;height:10px;border-radius:999px;overflow:hidden;background:#ececef}.bar i{display:block;height:100%}
+.legend{margin-top:8px}.lg{display:grid;grid-template-columns:12px minmax(0,1fr) 90px 60px;column-gap:12px;align-items:center;min-height:44px;border-top:1px solid var(--rule)}
+.lg:first-child{border-top:0}.lg u{display:block;width:10px;height:10px;border-radius:3px}.lg .n{color:var(--muted)}
+.note{margin:16px 0 0;font-size:12px;line-height:16px;color:var(--muted)}
+.sk{display:block;height:16px;border-radius:6px;background:#ececef}
+.err{padding:28px var(--pad);color:var(--muted)}.err b{color:var(--text);font-weight:600}
+.menu{display:none}
+@media(max-width:900px){main{padding:20px 16px 40px}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.kpi:nth-child(3){border-left:0}.kpi:nth-child(n+3){border-top:1px solid var(--rule)}}
+@media(max-width:820px){.app{display:block}
+ aside{position:static;height:auto;flex-direction:row;flex-wrap:wrap;align-items:center;padding:12px 16px 0;gap:8px 16px;background:var(--surface);border-bottom:1px solid var(--border)}
+ nav{flex-direction:row;overflow-x:auto;width:100%;order:3;gap:4px;padding-bottom:8px}nav a{height:44px;flex:none}
+ .side-note{display:none}.brand{padding:0}}
+@media(max-width:640px){.row.hd{display:none}.row{padding:12px 16px;row-gap:2px;min-height:0}
+ .tk{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"issue prio" "meta meta"}
+ .tk>.c-id,.tk>.c-raised,.tk>.c-sla,.tk>.c-call{display:inline;font-size:13px;color:var(--muted);text-align:left}
+ .tk>.c-issue{grid-area:issue;font-weight:500;white-space:normal}.tk>.c-prio{grid-area:prio}
+ .tk .meta{grid-area:meta;display:flex;flex-wrap:wrap;gap:2px 12px}.tk .meta>*{font-size:13px;color:var(--muted)}
+ .fl{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"flags ms" "id st"}
+ .kpi{padding:16px}.kpi.lead b{font-size:28px}.empty{margin:16px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
-@media(max-width:640px){td,th{padding:10px 10px}header{flex-wrap:wrap}}
 </style>
-<header><div class="logo" aria-hidden="true">A</div><h1>Asha support</h1><span class="pill">Class project, mock data</span><span class="sp"></span><button class="go" id="sync">Refresh</button></header>
-<nav role="tablist" aria-label="Dashboard sections"></nav><main id="m" aria-live="polite"></main>
+<a class="skip" href="#m">Skip to content</a>
+<div class="app">
+<aside>
+ <div class="brand"><svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#e40000"/><g fill="#fff"><rect x="7" y="13" width="3" height="6" rx="1.5"/><rect x="12.5" y="9" width="3" height="14" rx="1.5"/><rect x="18" y="11" width="3" height="10" rx="1.5"/><rect x="23.5" y="14" width="3" height="4" rx="1.5"/></g></svg>
+  <div><b>Asha desk</b><span>Internet support</span></div></div>
+ <nav aria-label="Sections" id="nav">
+  <a href="#tickets"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Tickets</a>
+  <a href="#flagged"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></svg>Flagged calls</a>
+  <a href="#spend"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20v-6M12 20V6M19 20v-10"/></svg>Spend</a>
+  <a href="#fixes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.6 2.6-2.4-.6-.6-2.4z"/></svg>Fixes and insight</a>
+ </nav>
+</aside>
+<main id="m" tabindex="-1"><div class="canvas">
+ <div class="titlerow"><div><h1 id="h"></h1><p class="sub" id="sub"></p></div>
+  <div class="tools"><span class="stamp" id="stamp"></span><button class="btn" id="sync" title="Reads today's calls from Bolna into the database. Needs the refresh password.">Refresh</button></div></div>
+ <div id="body" aria-live="polite"></div>
+</div></main></div>
 <script>
 const $=s=>document.querySelector(s);
 const api=(u,o={})=>fetch(u,{...o,headers:{'x-dash-password':sessionStorage.pw||''}}).then(r=>r.ok?r.json():Promise.reject(r.status));
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const N=(n,d=0)=>new Intl.NumberFormat(undefined,{maximumFractionDigits:d}).format(+n||0);
-const empty=(h,p)=>`<div class="card empty"><h2>${h}</h2><p>${p}</p></div>`;
-const tab={
- tickets:async()=>{const r=await api('/api/data?tab=tickets');return r.length?`<div class="card" title="Source: the raise_ticket tool response. Sorted P1 first, then newest."><table><thead><tr><th>Priority<th>Ticket<th>Raised<th>Issue<th>Time limit<th>Call</tr></thead><tbody>${r.map(t=>`<tr><td><span class="b ${esc(t.priority)}">${esc(t.priority)}</span><td>${esc(t.ticket_id)}<td>${new Intl.DateTimeFormat(undefined,{dateStyle:'medium',timeStyle:'short'}).format(new Date(t.created_at))}<td>${esc(t.issue)}<td>${esc(t.sla)}<td class="mono">${esc(t.execution_id)}</tr>`).join('')}</tbody></table></div>`:empty('No tickets yet','Tickets raised on calls appear here, P1 first, then P2 and P3, newest first.')},
- flagged:async()=>{const r=await api('/api/data?tab=flagged');return r.length?`<div class="card" title="Source: tool logs and reply latency from Bolna"><table><thead><tr><th>Call<th>Why it was flagged<th>Slowest reply<th>Status</tr></thead><tbody>${r.map(c=>`<tr><td class="mono">${esc(c.execution_id)}<td>${c.flags.map(f=>`<span class="chip">${esc(f.reason)}</span>`).join('')}<td>${N(c.max_latency_ms)} ms<td>${esc(c.fix_status)}</tr>`).join('')}</tbody></table></div>`:empty('No flagged calls','Calls with a tool error, a reply over 2 seconds, two failed verifications or no clear yes before a ticket appear here.')},
- spend:async()=>{const s=await api('/api/data?tab=spend'),p=[['Speech-to-text',s.stt,'#5e6ad2'],['LLM',s.llm,'#828fff'],['Voice',s.tts,'#3e8f7a'],['Platform',s.platform,'#62666d']],t=p.reduce((a,x)=>a+ +x[1],0)||1;
-  return `<div class="grid"><div class="card stat" title="Source: Bolna execution history"><small>Calls</small><b>${N(s.calls)}</b></div><div class="card stat" title="Source: Bolna conversation time"><small>Minutes</small><b>${N(s.minutes,1)}</b></div><div class="card stat" title="Source: Bolna total_cost, cents converted to USD"><small>Spend (USD)</small><b>$${N(s.usd,2)}</b></div><div class="card stat" title="Source: slowest reply in any call"><small>Worst reply</small><b>${N(s.worst_ms)} ms</b></div></div>
-  <div class="card stat" title="Source: Bolna cost breakdown"><small>Where the money goes</small><div class="bar">${p.map(x=>`<i style="width:${(+x[1]/t*100).toFixed(1)}%;background:${x[2]}"></i>`).join('')}</div><div class="legend">${p.map(x=>`<span style="--c:${x[2]}">${x[0]} $${N(x[1],2)}</span>`).join('')}<span style="--c:transparent">${N(s.tokens)} LLM tokens</span></div></div>
-  <p class="note">Planned, not built: savings calculator (human cost Rs 32 per call, estimate; Rs 92 to the dollar) and break-even rate.</p>`},
- fixes:async()=>empty('Fixes and customer insight','Suggested prompt fixes, with the calls they rest on, and the top reasons callers phone in will appear here once flagged calls exist. Planned, not built yet. A person approves every change.')};
-const names={tickets:'Tickets',flagged:'Flagged calls',spend:'Spend',fixes:'Fixes and insight'};
-const nav=$('nav');let cur='tickets';
-Object.keys(tab).forEach(k=>{const b=document.createElement('button');b.role='tab';b.textContent=names[k];b.dataset.k=k;b.onclick=()=>{cur=k;show()};nav.append(b)});
-async function show(){nav.querySelectorAll('button').forEach(b=>b.setAttribute('aria-selected',b.dataset.k===cur));$('#m').innerHTML='<p class="note">Loading…</p>';try{$('#m').innerHTML=await tab[cur]()}catch(e){$('#m').innerHTML=empty('Could not load data','Try again in a moment. ('+esc(e)+')')}}
-$('#sync').onclick=async()=>{sessionStorage.pw=sessionStorage.pw||prompt('Password to refresh data')||'';$('#sync').textContent='Syncing…';try{const r=await api('/api/sync',{method:'POST'});$('#sync').textContent='Added '+r.added}catch(e){sessionStorage.removeItem('pw');$('#sync').textContent='Sync failed'}setTimeout(()=>$('#sync').textContent='Refresh',2500);show()};
+const N=(n,d=0)=>new Intl.NumberFormat('en-US',{minimumFractionDigits:d,maximumFractionDigits:d}).format(+n||0);
+const when=t=>new Date(t).toLocaleString('sv-SE').slice(0,16);
+const PR={P1:['Urgent',1,'#e40000'],P2:['High',2,'#b45309'],P3:['Routine',3,'#6b6b6b']};
+const sig=p=>{const [,n,c]=PR[p]||['',0,'#6b6b6b'];return `<svg class="sig" viewBox="0 0 16 16" aria-hidden="true">${[5,9,13].map((h,i)=>`<rect x="${1+i*5}" y="${15-h}" width="3.5" height="${h}" rx="1.5" fill="${i<n?c:'#dcdce0'}"/>`).join('')}</svg>`};
+const sk=(n)=>Array.from({length:n},()=>`<div class="row" style="min-height:56px"><span class="sk" style="width:${40+Math.random()*40|0}%"></span></div>`).join('');
+const frame=(msg,sub)=>`<div class="empty"><b>${msg}</b>${sub}</div>`;
+const V={
+ tickets:{h:'Tickets',async load(){const r=await api('/api/data?tab=tickets');const c=p=>r.filter(t=>t.priority===p).length;
+  const sub=r.length?`${N(r.length)} raised by Asha, urgent ones first. ${c('P1')?`${N(c('P1'))} urgent (P1) at the top.`:'No urgent (P1) tickets.'}`:'Every ticket Asha raises on a call lands here, urgent first.';
+  const rows=r.map(t=>`<div class="row tk" role="row"><div class="c-prio" role="cell"><span class="prio">${sig(t.priority)}${esc(t.priority)} <span>${esc((PR[t.priority]||[''])[0])}</span></span></div><div class="c-id mono" role="cell" style="color:var(--text)">${esc(t.ticket_id)}</div><div class="c-issue cut" role="cell" title="${esc(t.issue)}">${esc(t.issue)}</div><div class="c-raised num" role="cell">${when(t.created_at)}</div><div class="c-sla" role="cell">${esc(t.sla||'—')}</div><div class="c-call mono num cut" role="cell" title="${esc(t.execution_id)}">${esc(String(t.execution_id).slice(0,8))}…</div></div>`).join('');
+  const kp=(l,v,cl='',t='')=>`<div class="kpi ${cl}" title="${t}"><small>${l}</small><b>${N(v)}</b></div>`;
+  return {sub,html:`<div class="card kpis">${kp('Urgent (P1)',c('P1'),'lead','Counted from the raise_ticket tool response')}${kp('High (P2)',c('P2'),'','Counted from the raise_ticket tool response')}${kp('Routine (P3)',c('P3'),'','Counted from the raise_ticket tool response')}${kp('Raised in all',r.length,'','Counted from the raise_ticket tool response')}</div>
+  <div class="card table" role="table" aria-label="Tickets" title="Source: the raise_ticket tool response, not what the agent said"><div class="row hd tk" role="row"><div role="columnheader">Priority</div><div role="columnheader">Ticket</div><div role="columnheader">Issue</div><div class="num" role="columnheader">Raised</div><div role="columnheader">Time limit</div><div class="num" role="columnheader">Call</div></div>${rows||frame('No tickets yet','Run a test call and ask Asha to raise a ticket. It appears here with its priority and time limit.')}</div>`}}},
+ flagged:{h:'Flagged calls',async load(){const r=await api('/api/data?tab=flagged');
+  const sub=r.length?`${N(r.length)} ${r.length===1?'call needs':'calls need'} a look, worst first.`:'Calls that went wrong show up here, worst first.';
+  const rows=r.map(c=>`<div class="row fl" role="row"><div class="mono cut" role="cell" title="${esc(c.execution_id)}">${esc(String(c.execution_id).slice(0,8))}…</div><div class="flags" role="cell">${(c.flags||[]).map(f=>`<span class="chip">${esc(f.reason)}</span>`).join('')}</div><div class="num" role="cell">${c.max_latency_ms==null?'—':N(c.max_latency_ms)+' ms'}</div><div role="cell"><span class="chip ${c.fix_status==='new'?'warn':'grey'}" style="margin:0">${esc(c.fix_status||'new')}</span></div></div>`).join('');
+  return {sub,html:`<div class="card table" role="table" aria-label="Flagged calls" title="Source: tool logs and reply times from Bolna"><div class="row hd fl" role="row"><div role="columnheader">Call</div><div role="columnheader">What went wrong</div><div class="num" role="columnheader">Slowest reply</div><div role="columnheader">Status</div></div>${rows||frame('No flagged calls','A call lands here when a tool errors, a reply takes over 2 seconds, verification fails twice, or a ticket is raised without a clear yes.')}</div>`}}},
+ spend:{h:'Spend',async load(){const s=await api('/api/data?tab=spend');
+  const parts=[['Speech-to-text',+s.stt],['Language model',+s.llm],['Voice',+s.tts],['Platform',+s.platform]],tot=parts.reduce((a,x)=>a+x[1],0);
+  const rank=[...parts].sort((a,b)=>b[1]-a[1]).map(x=>x[0]),cols=['#e40000','#111','#8a8d94','#d0d2d8'],col=n=>cols[rank.indexOf(n)];
+  const M=v=>'$'+N(v,3);
+  const sub=s.calls?`${N(s.calls)} ${s.calls==1?'call':'calls'} so far, ${N(s.minutes,1)} minutes of talk. Most of the cost is ${rank[0].toLowerCase()}.`:'Cost of every call Asha takes, split by what it paid for.';
+  const kp=(l,v,cl='',t='')=>`<div class="kpi ${cl}" title="${t}"><small>${l}</small><b>${v}</b></div>`;
+  return {sub,html:`<div class="card kpis">${kp('Spend today',M(s.usd),'lead','Source: Bolna total_cost, converted from cents')}${kp('Calls',N(s.calls),'','Source: Bolna execution history')}${kp('Talk time',`${N(s.minutes,1)}<i>min</i>`,'','Source: Bolna conversation time')}${kp('Slowest reply',`${N(s.worst_ms)}<i>ms</i>`,'','Source: slowest reply in any call')}</div>
+  <div class="card split" title="Source: Bolna cost breakdown per call"><h2>Where the money goes</h2>
+   <div class="bar" role="img" aria-label="Cost split">${tot?parts.map(p=>`<i style="width:${p[1]/tot*100}%;background:${col(p[0])}"></i>`).join(''):''}</div>
+   <div class="legend">${parts.map(p=>`<div class="lg"><u style="background:${col(p[0])}"></u><span>${p[0]}</span><span class="num">${M(p[1])}</span><span class="num n">${tot?N(p[1]/tot*100,1)+'%':'—'}</span></div>`).join('')}</div></div>
+  <p class="note">${N(s.tokens)} language-model tokens. Savings against a human agent (Rs 32 a call, estimate) and break-even will show here.</p>`}}},
+ fixes:{h:'Fixes and insight',async load(){return {sub:'Suggested prompt fixes and what callers ask about, each backed by real calls.',html:`<div class="card table">${frame('Suggested fixes appear here','Each flagged call gets one small edit to the agent prompt, with the call IDs it rests on. A person approves every change.')}</div>`}}}
+};
+let cur='tickets',tok=0;
+async function show(){const k=(location.hash||'#tickets').slice(1);cur=V[k]?k:'tickets';const v=V[cur],my=++tok;
+ document.querySelectorAll('#nav a').forEach(a=>a.toggleAttribute('aria-current',a.hash==='#'+cur)||a.removeAttribute('aria-current'));
+ document.querySelectorAll('#nav a').forEach(a=>{if(a.hash==='#'+cur)a.setAttribute('aria-current','page')});
+ $('#h').textContent=v.h;document.title=v.h+' · Asha desk';$('#sub').textContent='Loading…';$('#body').innerHTML=`<div class="card table" aria-busy="true">${sk(4)}</div>`;
+ try{const r=await v.load();if(my!==tok)return;$('#sub').textContent=r.sub;$('#body').innerHTML=r.html;$('#stamp').textContent='Updated '+new Date().toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})}
+ catch(e){if(my!==tok)return;$('#sub').textContent='';$('#body').innerHTML=`<div class="card err"><b>Couldn't load ${esc(v.h.toLowerCase())}.</b> Check the connection, then <button class="link" id="retry">retry</button>.</div>`;$('#retry').onclick=show}}
+addEventListener('hashchange',show);
+$('#sync').onclick=async()=>{const b=$('#sync');sessionStorage.pw=sessionStorage.pw||prompt('Password to refresh data')||'';b.disabled=true;b.textContent='Syncing…';try{const r=await api('/api/sync',{method:'POST'});b.textContent='Added '+r.added}catch(e){sessionStorage.removeItem('pw');b.textContent='Sync failed'}setTimeout(()=>{b.disabled=false;b.textContent='Refresh'},2500);show()};
 show();
 </script></html>
