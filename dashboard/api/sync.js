@@ -5,6 +5,9 @@ const B = 'https://api.bolna.ai', H = { Authorization: `Bearer ${process.env.BOL
 const get = p => fetch(B + p, { headers: H }).then(r => r.json());
 const find = (o, k) => { let r; (function w(x) { if (r !== undefined || !x || typeof x !== 'object') return; if (k in x) r = x[k]; else Object.values(x).forEach(w); })(o); return r; };
 export default async function (req, res) {
+  try { await run(req, res); } catch (e) { res.status(200).json({ error: String(e && e.message || e).slice(0, 300) }); }
+}
+async function run(req, res) {
   // No password: it only reads Bolna and writes masked rows. shortcut: per-instance 20 s cooldown, move to a DB timestamp if abused.
   if (Date.now() - (globalThis.__lastSync || 0) < 20000) return res.json({ added: 0, wait: true });
   globalThis.__lastSync = Date.now();
