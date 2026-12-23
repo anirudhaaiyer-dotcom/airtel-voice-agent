@@ -30,9 +30,10 @@ async function run(req, res) {
         .map(x => { try { return JSON.parse(x.data); } catch { return null; } }).filter(Boolean);
       const tk = replies.find(x => x.ticket_id && x.created !== false);
       const total = Number(d.total_cost) || ['transcriber', 'llm', 'synthesizer', 'platform'].reduce((s, k) => s + (Number(c[k]) || 0), 0);
-      if (!out.dbg2) out.dbg2 = { lat: JSON.stringify(d.latency_data ?? null).slice(0, 400), usage: JSON.stringify(d.usage_breakdown ?? null).slice(0, 400) };
+      const tok = Object.values(d.usage_breakdown?.llmModel || {}).reduce((n, m) => n + (m.input || 0) + (m.output || 0), 0);
+      if (!out.dbg2) out.dbg2 = { lat: JSON.stringify(d.latency_data ?? null).slice(0, 2500), usage: JSON.stringify(d.usage_breakdown ?? null).slice(0, 400) };
       const r = await sql`insert into calls(execution_id,agent,started_at,duration_s,cost_cents,stt_cents,llm_cents,tts_cents,platform_cents,llm_tokens,max_latency_ms,status,transcript,log,flags)
-        values(${e.id},${agent},${d.created_at || null},${d.conversation_duration ?? d.conversation_time ?? 0},${total},${c.transcriber || 0},${c.llm || 0},${c.synthesizer || 0},${c.platform || 0},${find(d, 'llm_tokens') || 0},${call.max_latency_ms},${d.status},${transcript},${JSON.stringify(md(log))},${JSON.stringify(flagCall(call))})
+        values(${e.id},${agent},${d.created_at || null},${d.conversation_duration ?? d.conversation_time ?? 0},${total},${c.transcriber || 0},${c.llm || 0},${c.synthesizer || 0},${c.platform || 0},${tok},${call.max_latency_ms},${d.status},${transcript},${JSON.stringify(md(log))},${JSON.stringify(flagCall(call))})
         on conflict(execution_id) do update set duration_s=excluded.duration_s, cost_cents=excluded.cost_cents, stt_cents=excluded.stt_cents, llm_cents=excluded.llm_cents, tts_cents=excluded.tts_cents, platform_cents=excluded.platform_cents, llm_tokens=excluded.llm_tokens, max_latency_ms=excluded.max_latency_ms, log=excluded.log, flags=excluded.flags
         returning (xmax = 0) as ins`;
       if (r[0]?.ins) out.added++;
