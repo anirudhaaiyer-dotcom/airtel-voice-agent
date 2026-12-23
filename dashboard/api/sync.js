@@ -14,9 +14,10 @@ async function run(req, res) {
   if (Date.now() - (globalThis.__lastSync || 0) < 20000) return res.json({ added: 0, wait: true });
   globalThis.__lastSync = Date.now();
   const today = new Date().toISOString().slice(0, 10), out = { added: 0 };
-  // shortcut: first page only, enough for a class project; add paging past ~50 calls/day.
   for (const agent of [process.env.BOLNA_AGENT_ID, process.env.BOLNA_AGENT_ID_TEST10_COPY].filter(Boolean)) {
-    const list = await get(`/v2/agent/${agent}/executions?from=${today}&to=${new Date(Date.now()+864e5).toISOString().slice(0,10)}`);
+    for (let p = 1, more = true; more; p++) {
+    const list = await get(`/v2/agent/${agent}/executions?from=${today}&to=${new Date(Date.now()+864e5).toISOString().slice(0,10)}&page_number=${p}`);
+    more = !!list.has_more && p < 20;
     const arr = list.data || list.executions || (Array.isArray(list) ? list : []);
     for (const e of arr) {
       if (e.status && e.status !== 'completed') continue;
@@ -32,16 +33,21 @@ async function run(req, res) {
       const replies = (log.data || []).filter(x => x.component === 'function_call' && x.type === 'response')
         .map(x => { try { return JSON.parse(x.data); } catch { return null; } }).filter(Boolean);
       const tk = replies.find(x => x.ticket_id && x.created !== false);
-      const total = Number(d.total_cost) || ['transcriber', 'llm', 'synthesizer', 'platform'].reduce((s, k) => s + (Number(c[k]) || 0), 0);
+      // total_cost is what Bolna charged (promo calls are 0). The breakdown is list price, so scale it to the charged total.
+      const total = Number(d.total_cost) || 0;
+      const listSum = ['transcriber', 'llm', 'synthesizer', 'platform'].reduce((s, k) => s + (Number(c[k]) || 0), 0);
+      const sc = listSum > 0 ? total / listSum : 0;
+      const part = k => (Number(c[k]) || 0) * sc;
       const tok = Object.values(d.usage_breakdown?.llmModel || {}).reduce((n, m) => n + (m.input || 0) + (m.output || 0), 0);
       const r = await sql`insert into calls(execution_id,agent,started_at,duration_s,cost_cents,stt_cents,llm_cents,tts_cents,platform_cents,llm_tokens,max_latency_ms,median_latency_ms,status,transcript,log,flags)
-        values(${e.id},${agent},${d.created_at || null},${d.conversation_duration ?? d.conversation_time ?? 0},${total},${c.transcriber || 0},${c.llm || 0},${c.synthesizer || 0},${c.platform || 0},${tok},${call.max_latency_ms},${med},${d.status},${transcript},${JSON.stringify(md(log))},${JSON.stringify(flagCall(call))})
+        values(${e.id},${agent},${d.created_at || null},${d.conversation_duration ?? d.conversation_time ?? 0},${total},${part('transcriber')},${part('llm')},${part('synthesizer')},${part('platform')},${tok},${call.max_latency_ms},${med},${d.status},${transcript},${JSON.stringify(md(log))},${JSON.stringify(flagCall(call))})
         on conflict(execution_id) do update set duration_s=excluded.duration_s, cost_cents=excluded.cost_cents, stt_cents=excluded.stt_cents, llm_cents=excluded.llm_cents, tts_cents=excluded.tts_cents, platform_cents=excluded.platform_cents, llm_tokens=excluded.llm_tokens, max_latency_ms=excluded.max_latency_ms, median_latency_ms=excluded.median_latency_ms, log=excluded.log, flags=excluded.flags
         returning (xmax = 0) as ins`;
       if (r[0]?.ins) out.added++;
       // Ticket facts come from the raise_ticket response, never from what the agent said.
       if (tk) await sql`insert into tickets(ticket_id,execution_id,created_at,issue,priority,sla)
         values(${tk.ticket_id},${e.id},${d.created_at || null},${String(tk.issue || '')},${tk.priority || 'P3'},${tk.sla || ''}) on conflict do nothing`;
+    }
     }
   }
   res.json(out);

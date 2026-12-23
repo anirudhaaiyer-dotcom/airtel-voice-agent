@@ -120,7 +120,7 @@ const V={
   const sub=s.calls?`${N(s.calls)} ${s.calls==1?'call':'calls'} so far, ${N(s.minutes,1)} minutes of talk. Most of the cost is ${rank[0].toLowerCase()}.`:'Cost of every call Asha takes, split by what it paid for.';
   const kp=(l,v,cl='',t='')=>`<div class="kpi ${cl}" title="${t}"><small>${l}</small><b>${v}</b></div>`;
   return {sub,html:`<div class="card kpis">${kp('Spend today',M(s.usd),'lead','Source: Bolna total_cost, converted from cents')}${kp('Calls',N(s.calls),'','Source: Bolna execution history')}${kp('Talk time',`${N(s.minutes,1)}<i>min</i>`,'','Source: Bolna conversation time')}${kp('Typical reply',`${N(s.median_ms)}<i>ms</i>`,'','Source: median of each call\'s reply delay (model + voice first token)')}${kp('Slowest reply',`${N(s.worst_ms)}<i>ms</i>`,'','Source: slowest reply in any call')}</div>
-  <div class="card split" title="Source: Bolna cost breakdown per call"><h2>Where the money goes</h2>
+  <div class="card split" title="Source: Bolna cost breakdown per call, scaled to the charged total"><h2>Where the money goes</h2>
    <div class="bar" role="img" aria-label="Cost split">${tot?parts.map(p=>`<i style="width:${p[1]/tot*100}%;background:${col(p[0])}"></i>`).join(''):''}</div>
    <div class="legend">${parts.map(p=>`<div class="lg"><u style="background:${col(p[0])}"></u><span>${p[0]}</span><span class="num">${M(p[1])}</span><span class="num n">${tot?N(p[1]/tot*100,1)+'%':'—'}</span></div>`).join('')}</div></div>
   <p class="note">${N(s.tokens)} language-model tokens. Savings against a human agent (Rs 32 a call, estimate) and break-even will show here.</p>`}}},
