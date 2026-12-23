@@ -11,7 +11,7 @@ export default async function (req, res) {
   const today = new Date().toISOString().slice(0, 10), out = { added: 0 };
   // shortcut: first page only, enough for a class project; add paging past ~50 calls/day.
   for (const agent of [process.env.BOLNA_AGENT_ID, process.env.BOLNA_AGENT_ID_TEST10_COPY].filter(Boolean)) {
-    const list = await get(`/v2/agent/${agent}/executions?from=${today}`);
+    const list = await get(`/v2/agent/${agent}/executions?from=${today}&to=${new Date(Date.now()+864e5).toISOString().slice(0,10)}`);
     const arr = list.data || list.executions || (Array.isArray(list) ? list : []);
     (out.dbg ||= []).push({ keys: Object.keys(list || {}), n: arr.length, first: arr[0] && { keys: Object.keys(arr[0]), status: arr[0].status }, msg: String(list.message || list.detail || list.error || '').slice(0, 120) });
     for (const e of arr) {
