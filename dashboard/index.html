@@ -1,0 +1,22 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#ffffff">
+<title>Asha support dashboard</title>
+<style>:root{--a:#d6001c}body{font:15px system-ui;margin:0;color:#1a1a1a}header{padding:12px 20px;border-bottom:1px solid #ddd;display:flex;gap:16px;align-items:center}
+header b{color:var(--a)}nav{display:flex;gap:4px;padding:0 20px;border-bottom:1px solid #ddd}nav button{border:0;background:none;padding:10px 14px;cursor:pointer;font:inherit}
+nav button[aria-selected=true]{border-bottom:2px solid var(--a);font-weight:600}main{padding:20px}table{border-collapse:collapse;width:100%}td,th{text-align:left;padding:8px;border-bottom:1px solid #eee}
+.p{padding:2px 8px;border-radius:9px;color:#fff;font-size:12px}.P1{background:#b00020}.P2{background:#d97706}.P3{background:#555}.empty{color:#666}button:focus-visible{outline:2px solid var(--a);outline-offset:2px}nav button:hover{background:#f5f5f5}button.go:hover{background:#a80016}td{font-variant-numeric:tabular-nums}main{overflow-wrap:anywhere}button.go{touch-action:manipulation;background:var(--a);color:#fff;border:0;padding:6px 12px;border-radius:4px;cursor:pointer}</style>
+<header><b>Asha support</b><span>Class project, mock data, not affiliated with Airtel</span><span style="flex:1"></span><button class="go" id="sync">Refresh</button></header>
+<nav role="tablist" aria-label="Dashboard sections"></nav><main id="m" aria-live="polite"></main>
+<script>
+const pw=sessionStorage.pw||(sessionStorage.pw=prompt('Dashboard password')),$=s=>document.querySelector(s);
+const api=(u,o={})=>fetch(u,{...o,headers:{'x-dash-password':pw}}).then(r=>r.ok?r.json():Promise.reject(r.status));
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const tab={
+ tickets:async()=>{const r=await api('/api/data?tab=tickets');return r.length?`<table title="Source: raise_ticket tool response, sorted P1 first then newest"><tr><th>Priority<th>Ticket<th>Time<th>Issue<th>Time limit<th>Call</tr>${r.map(t=>`<tr><td><span class="p ${esc(t.priority)}">${esc(t.priority)}</span><td>${esc(t.ticket_id)}<td>${new Intl.DateTimeFormat(undefined,{dateStyle:'medium',timeStyle:'short'}).format(new Date(t.created_at))}<td>${esc(t.issue)}<td>${esc(t.sla)}<td>${esc(t.execution_id)}</tr>`).join('')}</table>`:'<p class=empty>Tickets raised on calls appear here, P1 first.</p>'},
+ flagged:async()=>{const r=await api('/api/data?tab=flagged');return r.length?`<table title="Source: tool logs and latency from Bolna"><tr><th>Call<th>Why flagged<th>Slowest reply<th>Status</tr>${r.map(c=>`<tr><td>${esc(c.execution_id)}<td>${c.flags.map(f=>esc(f.reason)).join('; ')}<td>${c.max_latency_ms} ms<td>${esc(c.fix_status)}</tr>`).join('')}</table>`:'<p class=empty>Calls with tool errors, slow replies or no clear yes before a ticket appear here.</p>'},
+ spend:async()=>{const s=await api('/api/data?tab=spend');return `<table title="Source: Bolna execution cost, cents converted to USD"><tr><th>Calls<td>${s.calls}<tr><th>Minutes<td>${new Intl.NumberFormat().format(+(+s.minutes).toFixed(1))}<tr><th>Spend (USD)<td>${(+s.usd).toFixed(2)}<tr><th>Speech-to-text / LLM / voice / platform<td>${[s.stt,s.llm,s.tts,s.platform].map(x=>(+x).toFixed(2)).join(' / ')}<tr><th>LLM tokens<td>${s.tokens}<tr><th>Worst reply<td>${s.worst_ms} ms</table><p class=empty>Savings, break-even and the Airtel projection (Rs 32 per human call, estimate; Rs 92 to the dollar) are not built yet.</p>`},
+ fixes:async()=>'<p class=empty>Suggested prompt fixes and customer insight will appear here once flagged calls exist. Not built yet. Mock data only.</p>'};
+const nav=$('nav');let cur='tickets';
+Object.keys(tab).forEach(k=>{const b=document.createElement('button');b.role='tab';b.textContent={tickets:'Tickets',flagged:'Flagged calls',spend:'Spend and savings',fixes:'Fixes and insight'}[k];b.onclick=()=>{cur=k;show()};b.dataset.k=k;nav.append(b)});
+async function show(){nav.querySelectorAll('button').forEach(b=>b.setAttribute('aria-selected',b.dataset.k===cur));try{$('#m').innerHTML=await tab[cur]()}catch(e){$('#m').textContent='Could not load ('+e+'). Check the password.';sessionStorage.removeItem('pw')}}
+$('#sync').onclick=async()=>{$('#sync').textContent='Syncing…';try{const r=await api('/api/sync',{method:'POST'});$('#sync').textContent='Added '+r.added}catch(e){$('#sync').textContent='Sync failed'}setTimeout(()=>$('#sync').textContent='Refresh',2500);show()};show();
+</script></html>

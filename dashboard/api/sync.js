@@ -1,0 +1,30 @@
+import { sql, authed } from '../lib/db.js';
+import { mask } from '../lib/mask.js';
+import { flagCall } from '../lib/flags.js';
+const B = 'https://api.bolna.ai', H = { Authorization: `Bearer ${process.env.BOLNA_API_KEY}` };
+const get = p => fetch(B + p, { headers: H }).then(r => r.json());
+const find = (o, k) => { let r; (function w(x) { if (r !== undefined || !x || typeof x !== 'object') return; if (k in x) r = x[k]; else Object.values(x).forEach(w); })(o); return r; };
+export default async function (req, res) {
+  if (!authed(req, res)) return;
+  const today = new Date().toISOString().slice(0, 10), out = { added: 0 };
+  // shortcut: first page only, enough for a class project; add paging past ~50 calls/day.
+  for (const agent of [process.env.BOLNA_AGENT_ID, process.env.BOLNA_AGENT_ID_TEST10_COPY].filter(Boolean)) {
+    const list = await get(`/v2/agent/${agent}/executions?from=${today}`);
+    for (const e of list.data || list.executions || []) {
+      if (e.status && e.status !== 'completed') continue;
+      const [d, log] = await Promise.all([get(`/executions/${e.id}`), get(`/executions/${e.id}/log`)]);
+      const transcript = mask(d.transcript || '');
+      const c = d.cost_breakdown || {};
+      const call = { log, transcript, max_latency_ms: Number(find(d, 'max_latency') || 0) };
+      const r = await sql`insert into calls(execution_id,agent,started_at,duration_s,cost_cents,stt_cents,llm_cents,tts_cents,platform_cents,llm_tokens,max_latency_ms,status,transcript,log,flags)
+        values(${e.id},${agent},${d.created_at || null},${d.conversation_time || 0},${d.total_cost || 0},${c.transcriber || 0},${c.llm || 0},${c.synthesizer || 0},${c.platform || 0},${find(d, 'llm_tokens') || 0},${call.max_latency_ms},${d.status},${transcript},${JSON.stringify(JSON.parse(mask(JSON.stringify(log))))},${JSON.stringify(flagCall(call))})
+        on conflict(execution_id) do nothing returning execution_id`;
+      if (!r.length) continue; out.added++;
+      // Ticket facts come from the raise_ticket response, never from what the agent said.
+      const t = find(log, 'ticket_id');
+      if (t) await sql`insert into tickets(ticket_id,execution_id,created_at,issue,priority,sla)
+        values(${t},${e.id},${find(log, 'created_at') || d.created_at},${mask(find(log, 'summary') || find(log, 'issue') || '')},${find(log, 'priority') || 'P3'},${find(log, 'sla') || find(log, 'time_limit') || ''}) on conflict do nothing`;
+    }
+  }
+  res.json(out);
+}

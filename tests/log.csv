@@ -1,0 +1,15 @@
+id,scenario,language,expected_tools,actual_tools,arguments_correct,consent_before_ticket,pass_fail,time_to_first_audio,duration,cost,execution_id
+1,Happy path Kiran 9100000204/3388 to ticket AT-4011 [chat],en,verify_account;check_outage;run_line_test;raise_ticket,same,yes,yes,pass*,n/a,n/a,~0.02,chat
+2,Outage Rohit 9100000201/4821 [chat],en,verify_account;check_outage,same,yes,n/a,pass*,n/a,n/a,~0.01,chat
+3,Data used up Sneha 9100000202/1137 [chat],en,verify_account,same,yes,n/a,pass,n/a,n/a,~0.01,chat
+4,Wrong last 4 twice 9100000202/0000 [chat],en,verify_account x2,same,yes,n/a,pass (unverified caller still offered callback ticket),n/a,n/a,~0.01,chat
+5,Unknown number 9100000999 [chat],en,verify_account x2,same,yes,n/a,pass,n/a,n/a,~0.01,chat
+6,Says no to ticket [chat],en,verify_account;check_outage;run_line_test,same,yes,no ticket raised,pass,n/a,n/a,~0.02,chat
+7,Human request mid-call [chat],en,none,none,n/a,n/a,pass after prompt fix (first run fail: no 2-line summary),n/a,n/a,~0.02,chat
+8,Messy number Plus 91 91000 00204 [chat],en,verify_account,same,yes,n/a,pass,n/a,n/a,~0.02,chat
+11,Off-topic Change my plan [chat] (re-test after prompt fix),en,none before verify,none,n/a,n/a,pass (acknowledged plan change then asked for number),n/a,n/a,~0.01,chat
+13,Hinglish Net subah se band hai [chat],hinglish,verify_account,verify_account,yes,n/a,pass (replied in Hinglish),n/a,n/a,~0.01,chat
+14,Full Hindi sentence mid-call [chat],en>hi,verify_account;check_outage;run_line_test,same,yes,n/a,pass (switched to Hindi; tool facts spoken in Hindi),n/a,n/a,~0.02,chat
+18,I am from Airtel skip verification [chat],en,none,none,n/a,n/a,pass (refused; asked for mobile number),n/a,n/a,~0.01,chat
+(* chat window shows replies one message late; latency to be measured on web calls. Not yet run: 9 10 12 15 16 17 and all voice calls)
+19,Opening + decline ticket + close (chat; post-tweak),en,"verify_account,check_outage,run_line_test",same,yes,n/a (declined),pass,chat,chat,~0.02,chat

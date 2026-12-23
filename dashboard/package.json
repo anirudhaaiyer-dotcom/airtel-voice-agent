@@ -1,0 +1,1 @@
+{"name":"asha-dashboard","private":true,"type":"module","scripts":{"test":"node lib/test.js"},"dependencies":{"@neondatabase/serverless":"^0.10.0"}}
