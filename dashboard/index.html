@@ -89,7 +89,7 @@ h1{margin:0;font-size:24px;line-height:32px;font-weight:600;letter-spacing:-.02e
 </aside>
 <main id="m" tabindex="-1"><div class="canvas">
  <div class="titlerow"><div><h1 id="h"></h1><p class="sub" id="sub"></p></div>
-  <div class="tools"><span class="stamp" id="stamp"></span><button class="btn" id="sync" title="Reads today's calls from Bolna into the database. Needs the refresh password.">Refresh</button></div></div>
+  <div class="tools"><span class="stamp" id="stamp"></span><button class="btn" id="sync" title="Reads today's calls from Bolna into the database">Refresh</button></div></div>
  <div id="body" aria-live="polite"></div>
 </div></main></div>
 <script>
@@ -134,6 +134,6 @@ async function show(){const k=(location.hash||'#tickets').slice(1);cur=V[k]?k:'t
  try{const r=await v.load();if(my!==tok)return;$('#sub').textContent=r.sub;$('#body').innerHTML=r.html;$('#stamp').textContent='Updated '+new Date().toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})}
  catch(e){if(my!==tok)return;$('#sub').textContent='';$('#body').innerHTML=`<div class="card err"><b>Couldn't load ${esc(v.h.toLowerCase())}.</b> Check the connection, then <button class="link" id="retry">retry</button>.</div>`;$('#retry').onclick=show}}
 addEventListener('hashchange',show);
-$('#sync').onclick=async()=>{const b=$('#sync');sessionStorage.pw=sessionStorage.pw||prompt('Password to refresh data')||'';b.disabled=true;b.textContent='Syncing…';try{const r=await api('/api/sync',{method:'POST'});b.textContent='Added '+r.added}catch(e){sessionStorage.removeItem('pw');b.textContent='Sync failed'}setTimeout(()=>{b.disabled=false;b.textContent='Refresh'},2500);show()};
+$('#sync').onclick=async()=>{const b=$('#sync');b.disabled=true;b.textContent='Syncing…';try{const r=await api('/api/sync',{method:'POST'});b.textContent=r.wait?'Just synced':'Added '+r.added}catch(e){b.textContent='Sync failed'}setTimeout(()=>{b.disabled=false;b.textContent='Refresh'},2500);show()};
 show();
 </script></html>

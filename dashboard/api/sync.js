@@ -1,11 +1,13 @@
-import { sql, authed } from '../lib/db.js';
+import { sql } from '../lib/db.js';
 import { mask } from '../lib/mask.js';
 import { flagCall } from '../lib/flags.js';
 const B = 'https://api.bolna.ai', H = { Authorization: `Bearer ${process.env.BOLNA_API_KEY}` };
 const get = p => fetch(B + p, { headers: H }).then(r => r.json());
 const find = (o, k) => { let r; (function w(x) { if (r !== undefined || !x || typeof x !== 'object') return; if (k in x) r = x[k]; else Object.values(x).forEach(w); })(o); return r; };
 export default async function (req, res) {
-  if (!authed(req, res)) return;
+  // No password: it only reads Bolna and writes masked rows. shortcut: per-instance 20 s cooldown, move to a DB timestamp if abused.
+  if (Date.now() - (globalThis.__lastSync || 0) < 20000) return res.json({ added: 0, wait: true });
+  globalThis.__lastSync = Date.now();
   const today = new Date().toISOString().slice(0, 10), out = { added: 0 };
   // shortcut: first page only, enough for a class project; add paging past ~50 calls/day.
   for (const agent of [process.env.BOLNA_AGENT_ID, process.env.BOLNA_AGENT_ID_TEST10_COPY].filter(Boolean)) {
