@@ -2,6 +2,8 @@ import { sql } from '../lib/db.js';
 import { mask } from '../lib/mask.js';
 import { flagCall } from '../lib/flags.js';
 const B = 'https://api.bolna.ai', H = { Authorization: `Bearer ${process.env.BOLNA_API_KEY}` };
+// Mask inside string values only: masking the whole JSON text breaks numbers.
+const md = x => typeof x === 'string' ? mask(x) : Array.isArray(x) ? x.map(md) : x && typeof x === 'object' ? Object.fromEntries(Object.entries(x).map(([k, v]) => [k, md(v)])) : x;
 const get = p => fetch(B + p, { headers: H }).then(r => r.json());
 const find = (o, k) => { let r; (function w(x) { if (r !== undefined || !x || typeof x !== 'object') return; if (k in x) r = x[k]; else Object.values(x).forEach(w); })(o); return r; };
 export default async function (req, res) {
@@ -24,7 +26,7 @@ async function run(req, res) {
       const c = d.cost_breakdown || {};
       const call = { log, transcript, max_latency_ms: Number(find(d, 'max_latency') || 0) };
       const r = await sql`insert into calls(execution_id,agent,started_at,duration_s,cost_cents,stt_cents,llm_cents,tts_cents,platform_cents,llm_tokens,max_latency_ms,status,transcript,log,flags)
-        values(${e.id},${agent},${d.created_at || null},${d.conversation_time || 0},${d.total_cost || 0},${c.transcriber || 0},${c.llm || 0},${c.synthesizer || 0},${c.platform || 0},${find(d, 'llm_tokens') || 0},${call.max_latency_ms},${d.status},${transcript},${JSON.stringify(JSON.parse(mask(JSON.stringify(log))))},${JSON.stringify(flagCall(call))})
+        values(${e.id},${agent},${d.created_at || null},${d.conversation_time || 0},${d.total_cost || 0},${c.transcriber || 0},${c.llm || 0},${c.synthesizer || 0},${c.platform || 0},${find(d, 'llm_tokens') || 0},${call.max_latency_ms},${d.status},${transcript},${JSON.stringify(md(log))},${JSON.stringify(flagCall(call))})
         on conflict(execution_id) do nothing returning execution_id`;
       if (!r.length) continue; out.added++;
       // Ticket facts come from the raise_ticket response, never from what the agent said.
