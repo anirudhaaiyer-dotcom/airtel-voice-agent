@@ -25,14 +25,20 @@ async function run(req, res) {
       const transcript = mask(d.transcript || '');
       const c = d.cost_breakdown || {};
       const call = { log, transcript, max_latency_ms: Number(find(d, 'max_latency') || 0) };
+      // Tool replies sit in the log as JSON strings inside function_call response entries.
+      const replies = (log.data || []).filter(x => x.component === 'function_call' && x.type === 'response')
+        .map(x => { try { return JSON.parse(x.data); } catch { return null; } }).filter(Boolean);
+      const tk = replies.find(x => x.ticket_id && x.created !== false);
+      const total = Number(d.total_cost) || ['transcriber', 'llm', 'synthesizer', 'platform'].reduce((s, k) => s + (Number(c[k]) || 0), 0);
+      if (!out.dbg2) out.dbg2 = { lat: JSON.stringify(d.latency_data ?? null).slice(0, 400), usage: JSON.stringify(d.usage_breakdown ?? null).slice(0, 400) };
       const r = await sql`insert into calls(execution_id,agent,started_at,duration_s,cost_cents,stt_cents,llm_cents,tts_cents,platform_cents,llm_tokens,max_latency_ms,status,transcript,log,flags)
-        values(${e.id},${agent},${d.created_at || null},${d.conversation_time || 0},${d.total_cost || 0},${c.transcriber || 0},${c.llm || 0},${c.synthesizer || 0},${c.platform || 0},${find(d, 'llm_tokens') || 0},${call.max_latency_ms},${d.status},${transcript},${JSON.stringify(md(log))},${JSON.stringify(flagCall(call))})
-        on conflict(execution_id) do nothing returning execution_id`;
-      if (!r.length) continue; out.added++;
+        values(${e.id},${agent},${d.created_at || null},${d.conversation_duration ?? d.conversation_time ?? 0},${total},${c.transcriber || 0},${c.llm || 0},${c.synthesizer || 0},${c.platform || 0},${find(d, 'llm_tokens') || 0},${call.max_latency_ms},${d.status},${transcript},${JSON.stringify(md(log))},${JSON.stringify(flagCall(call))})
+        on conflict(execution_id) do update set duration_s=excluded.duration_s, cost_cents=excluded.cost_cents, stt_cents=excluded.stt_cents, llm_cents=excluded.llm_cents, tts_cents=excluded.tts_cents, platform_cents=excluded.platform_cents, llm_tokens=excluded.llm_tokens, max_latency_ms=excluded.max_latency_ms, log=excluded.log, flags=excluded.flags
+        returning (xmax = 0) as ins`;
+      if (r[0]?.ins) out.added++;
       // Ticket facts come from the raise_ticket response, never from what the agent said.
-      const t = find(log, 'ticket_id');
-      if (t) await sql`insert into tickets(ticket_id,execution_id,created_at,issue,priority,sla)
-        values(${t},${e.id},${find(log, 'created_at') || d.created_at},${mask(find(log, 'summary') || find(log, 'issue') || '')},${find(log, 'priority') || 'P3'},${find(log, 'sla') || find(log, 'time_limit') || ''}) on conflict do nothing`;
+      if (tk) await sql`insert into tickets(ticket_id,execution_id,created_at,issue,priority,sla)
+        values(${tk.ticket_id},${e.id},${d.created_at || null},${String(tk.issue || '')},${tk.priority || 'P3'},${tk.sla || ''}) on conflict do nothing`;
     }
   }
   res.json(out);
